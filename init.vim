@@ -1471,7 +1471,7 @@ nnoremap <silent> <leader>re :Make<CR>
 
 function s:PushCommand(bang)
   if s:is_work_pc
-    let repo = split(FugitiveWorkTree(), "/")[-1]
+    let repo = fnamemodify(FugitiveWorkTree(), ":t")
     if repo == "device-health"
       let choice = confirm("Did you tell Koce?", "&Yes\n&No", 0)
       if choice != 1
