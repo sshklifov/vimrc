@@ -372,6 +372,30 @@ vim.diagnostic.config({
   virtual_text = true
 })
 
+-- :Diagnostics [show|on|off|toggle]. Without an argument it shows them in the quickfix list.
+local diagnostics_actions = {
+  show = function() vim.diagnostic.setqflist() end,
+  on = function() vim.diagnostic.enable(true) end,
+  off = function() vim.diagnostic.enable(false) end,
+  toggle = function() vim.diagnostic.enable(not vim.diagnostic.is_enabled()) end,
+}
+
+vim.api.nvim_create_user_command('Diagnostics', function(opts)
+  local action = diagnostics_actions[opts.args == '' and 'show' or opts.args]
+  if not action then
+    vim.notify('Diagnostics: unknown action ' .. opts.args, vim.log.levels.ERROR)
+    return
+  end
+  action()
+end, {
+  nargs = '?',
+  desc = 'Show, enable, disable or toggle LSP diagnostics',
+  complete = function(arg_lead)
+    return vim.tbl_filter(function(name) return vim.startswith(name, arg_lead) end,
+                          vim.tbl_keys(diagnostics_actions))
+  end,
+})
+
 vim.lsp.config("clangd", {
   on_attach = OnClangdAttach,
   on_init = function(client, _)
