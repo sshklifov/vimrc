@@ -1323,7 +1323,7 @@ endfunction
 let g:statusline_dict = #{}
 " Must register modules here. When multiple modules have progress output, items at the front of the
 " list will take precedence
-let g:statusline_prio = ['sync', 'make', 'jenkins', 'lsp', 'timer', 'rsi']
+let g:statusline_prio = ['sync', 'make', 'jenkins', 'lsp', 'timer']
 
 function! OnStatusDictChange(...)
   redrawstatus
@@ -1337,7 +1337,9 @@ function! GetProgressStatusLine(...)
       return g:statusline_dict[key] .. ' '
     endif
   endfor
-  return ''
+  " rsi keeps its own text rather than a key here.
+  let rsi = exists('*rsi#Statusline') ? rsi#Statusline() : ''
+  return empty(rsi) ? '' : rsi .. ' '
 endfunction
 
 function! BranchStatusLine()
@@ -1401,11 +1403,32 @@ function! BuildStatusLine()
   endif
 endfunction
 
-set statusline=%(%{%HostStatusLine()%}%{%BuildStatusLine()%}%{%JenkinsStatusLine()%}\ %)
-set statusline+=%(%{BranchStatusLine()}\ %)
-set statusline+=%(%{GetFileStatusLine()}\ %{GetProgressStatusLine()}%m%h%r%)
-set statusline+=%=
-set statusline+=%(%l,%c\ %10.p%%%)
+" Host, branch and file; its width is kept for the middle to pad past.
+function! StatusLineLeft()
+  let host = HostStatusLine() .. BuildStatusLine() .. JenkinsStatusLine()
+  let branch = BranchStatusLine()
+  let left = (empty(host) ? '' : host .. ' ') .. (empty(branch) ? '' : branch .. ' ')
+  let left ..= GetFileStatusLine() .. ' '
+  " Only host is statusline markup; the rest is text, whose % must stay literal.
+  let left = substitute(left[len(host):], '%', '%%', 'g')
+  let left = host .. left .. '%m%h%r'
+  let winid = get(g:, 'statusline_winid', win_getid())
+  let s:left_width = nvim_eval_statusline(left, #{winid: winid}).width
+  return left
+endfunction
+
+" The progress text in the middle of the window, padded out past the left.
+function! StatusLineMiddle()
+  let text = trim(GetProgressStatusLine())
+  if empty(text)
+    return ''
+  endif
+  let winid = get(g:, 'statusline_winid', win_getid())
+  let mid = (winwidth(winid) - strdisplaywidth(text)) / 2
+  return repeat(' ', max([1, mid - s:left_width])) .. substitute(text, '%', '%%', 'g')
+endfunction
+
+set statusline=%{%StatusLineLeft()%}%{%StatusLineMiddle()%}%=%(%l,%c\ %10.p%%%)
 
 function! s:SynStack()
   if !exists("*synstack")
