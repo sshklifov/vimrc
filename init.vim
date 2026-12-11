@@ -1107,6 +1107,7 @@ autocmd BufEnter *.cpp,*.cc,*.c,*.h setlocal cc=101
 " Claude abbreviatons
 cabbr C Claude
 cabbr Cr ClaudeResume
+cabbr Cp ClaudePrivate
 
 " Capture <Esc> in termal mode
 tnoremap <Esc> <C-\><C-n>
