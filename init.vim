@@ -923,15 +923,17 @@ function s:StartTimer(duration)
     let s:status_timer = -1
     let g:statusline_dict['timer'] = ''
   else
-    let g:statusline_dict['timer'] = '0%'
+    let s:timer_percent = 0
+    let g:statusline_dict['timer'] = 'Timer 0%'
     let s:status_timer = init#Timerstart(a:duration, #{slice: 100}, 's:TickTimer')
   endif
 endfunction
 
 " One slice of the timer went by, so the statusline is a percent richer.
 function s:TickTimer()
-  let percent = str2nr(g:statusline_dict['timer']) + 1
-  let g:statusline_dict['timer'] = percent < 100 ? percent .. '%' : 'TIME IS UP'
+  let s:timer_percent += 1
+  let g:statusline_dict['timer'] = s:timer_percent < 100
+        \ ? printf('Timer %d%%', s:timer_percent) : 'TIME IS UP'
 endfunction
 
 function init#TryCall(what, ...)
@@ -2593,7 +2595,7 @@ function! UpdateLspStatus(key, value)
   let total = len(s:lsp_files_to_index)
   let indexed = len(filter(copy(s:lsp_files_to_index), 'v:val == 0'))
   let percent = indexed * 100 / total
-  let g:statusline_dict['lsp'] = percent .. '%'
+  let g:statusline_dict['lsp'] = printf('Indexing %d%%', percent)
   
   if indexed == total
     echo "Index complete!"
