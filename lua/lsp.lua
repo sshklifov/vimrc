@@ -404,6 +404,43 @@ vim.lsp.config("clangd", {
 
 vim.lsp.enable('clangd')
 
+-- Swift LSP Config
+
+local OnSourceKitAttach = function(_, bufnr)
+  local function buf_set_keymap(...) api.nvim_buf_set_keymap(bufnr, ...) end
+  local function autocmd(event, cb) api.nvim_create_autocmd({event}, {buffer=bufnr, callback = cb}) end
+
+  local opts = { noremap=true, silent=true }
+
+  buf_set_keymap('n', 'gd', '<cmd>lua vim.lsp.buf.definition()<CR>', opts)
+  buf_set_keymap('n', 'K', '<cmd>lua vim.lsp.buf.hover()<CR>', opts)
+  buf_set_keymap('i', '<C-k>', '<cmd>lua vim.lsp.buf.signature_help()<CR>', opts)
+  buf_set_keymap('n', '<leader>rn', '<cmd>lua vim.lsp.buf.rename()<CR>', opts)
+  buf_set_keymap('n', '<leader>qf', '<cmd>lua vim.lsp.buf.code_action()<CR>', opts)
+
+  buf_set_keymap('n', 'gs', '<cmd>lua vim.lsp.buf.document_symbol({loclist = false})<CR>', opts)
+  -- gS(workspace_symbol) is implemented in init.vim
+  buf_set_keymap('n', 'gr', '<cmd>lua vim.lsp.buf.references()<CR>', opts)
+  buf_set_keymap('n', '[d', '<cmd>lua vim.diagnostic.jump({count = -1, severity = vim.diagnostic.severity.ERROR})<CR>', opts)
+  buf_set_keymap('n', ']d', '<cmd>lua vim.diagnostic.jump({count = 1, severity = vim.diagnostic.severity.ERROR})<CR>', opts)
+
+  autocmd('CursorHold', function() vim.lsp.buf.document_highlight() end)
+  autocmd('CursorHoldI', function() vim.lsp.buf.document_highlight() end)
+  autocmd('CursorMoved', function() vim.lsp.buf.clear_references() end)
+  autocmd('TextChangedI', function() ShowAutoCompletion() end)
+
+  buf_set_keymap('i', '<C-space>', '<cmd>lua ShowAutoCompletion({force_pum=true})<CR>', {noremap=true})
+end
+
+vim.lsp.config("sourcekit", {
+  on_attach = OnSourceKitAttach,
+  -- nvim-lspconfig's default also covers c/cpp/objc; restrict to swift so it
+  -- doesn't attach alongside clangd on C/C++ buffers.
+  filetypes = { 'swift' },
+})
+
+vim.lsp.enable('sourcekit')
+
 -- System clipboard
 
 local function copy(lines, _)
